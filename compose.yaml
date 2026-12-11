@@ -1,0 +1,18 @@
+services:
+  payment:
+    build: services/payment
+    image: fintech-payment:local
+  notification:
+    build: services/notification
+    image: fintech-notification:local
+  ledger:
+    build: ledger
+    image: java-ledger:local
+  fraud:
+    build: .
+    image: synthetic-fraud:local
+  checkout:
+    build: services/checkout
+    image: fintech-checkout:local
+    ports: ["127.0.0.1:18087:8080"]
+    depends_on: [payment, notification, ledger, fraud]

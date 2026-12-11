@@ -1,0 +1,12 @@
+.terraform/
+*.tfstate*
+*.tfplan
+.env*
+*.pem
+*.key
+__pycache__/
+.venv/
+model.json
+features.csv
+*.db
+mlruns/

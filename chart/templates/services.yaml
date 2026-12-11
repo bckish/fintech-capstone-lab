@@ -1,0 +1,64 @@
+{{- range .Values.services }}
+{{- $durable := and (eq .name "payment") $.Values.durablePayment.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+spec:
+  replicas: {{ if eq .name "checkout" }}{{ $.Values.checkoutReplicas }}{{ else }}1{{ end }}
+  {{- if $durable }}
+  strategy: {type: Recreate}
+  {{- end }}
+  selector:
+    matchLabels: {app: {{ .name }}}
+  template:
+    metadata:
+      labels: {app: {{ .name }}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .uid }}
+        runAsGroup: {{ .uid }}
+        {{- if $durable }}
+        fsGroup: {{ .uid }}
+        {{- end }}
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: {{ if $durable }}{{ $.Values.durablePayment.image | quote }}{{ else }}{{ .image | quote }}{{ end }}
+          imagePullPolicy: IfNotPresent
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: {{ .probe }}, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}}
+          {{- if .startup }}
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 2, failureThreshold: 60}
+          {{- end }}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: {{ if $durable }}"500m"{{ else }}{{ .cpu | quote }}{{ end }}, memory: {{ if $durable }}256Mi{{ else }}{{ .memory }}{{ end }}}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          {{- if $durable }}
+          volumeMounts: [{name: state, mountPath: /state}]
+          {{- else if .temporaryVolume }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+          {{- end }}
+      {{- if $durable }}
+      volumes: [{name: state, persistentVolumeClaim: {claimName: payment-state}}]
+      {{- else if .temporaryVolume }}
+      volumes: [{name: tmp, emptyDir: {sizeLimit: 64Mi}}]
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+spec:
+  selector: {app: {{ .name }}}
+  type: ClusterIP
+  ports: [{name: http, port: 8080, targetPort: http}]
+{{- end }}

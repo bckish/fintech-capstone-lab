@@ -1,0 +1,33 @@
+name: Local capstone
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose up --build -d
+      - run: python3 smoke.py
+      - if: always()
+        run: docker compose down -v
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: |
+          python3 -m unittest
+          python3 -m unittest discover -s karpenter
+          helm lint chart
+          terraform -chdir=infra init -backend=false
+          terraform -chdir=infra test
+          bash infra/environments/verify.sh
