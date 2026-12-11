@@ -22,4 +22,4 @@ def fraud_snapshot():
     check(snapshot())
 
 
-fraud_snapshot()
+snapshot_dag = fraud_snapshot()
