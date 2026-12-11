@@ -59,3 +59,25 @@ jobs:
       - run: bash integrations/alloy-loki/verify.sh
       - run: bash integrations/fluentd-opensearch/verify.sh
       - run: bash integrations/falco/verify.sh
+  feature-store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install 'feast==0.48.1' 'numpy<2'
+          mkdir -p /tmp/feature-repo
+          cp integrations/{feast_repo.py,feature_store.yaml} /tmp/feature-repo/
+          python features.py
+          python -c "import pandas as pd; pd.read_csv('features.csv', parse_dates=['event_timestamp']).to_parquet('/tmp/feature-repo/features.parquet',index=False)"
+          cd /tmp/feature-repo
+          sed -i 's|/opt/airflow/data|/tmp/feature-repo|' feast_repo.py
+          export FEAST_USAGE=False
+          feast apply
+          feast materialize 2026-01-01T00:00:00 2026-01-02T00:00:00
+          python -c "from feast import FeatureStore; s=FeatureStore(repo_path='.'); r=s.get_online_features(features=['signals:velocity'], entity_rows=[{'account_id':1}]).to_dict(); assert r['velocity'][0] is not None"

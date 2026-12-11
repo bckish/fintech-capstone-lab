@@ -10,3 +10,10 @@ model.json
 features.csv
 *.db
 mlruns/
+summary.csv
+risk.yaml
+tracking/
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
+*.parquet

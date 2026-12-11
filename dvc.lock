@@ -1,0 +1,30 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: python model.py
+    deps:
+    - path: model.py
+      hash: md5
+      md5: 63bbeba6e5b0aff1b52378c003fcaea9
+      size: 2498
+    outs:
+    - path: model.json
+      hash: md5
+      md5: 8b2159f1eb3e38408c52aa2c0f29215a
+      size: 486
+  snapshot:
+    cmd: python features.py
+    deps:
+    - path: features.py
+      hash: md5
+      md5: 2506aab3f0ca040f23749ddbdca37e3a
+      size: 642
+    - path: model.py
+      hash: md5
+      md5: 63bbeba6e5b0aff1b52378c003fcaea9
+      size: 2498
+    outs:
+    - path: features.csv
+      hash: md5
+      md5: 8fd58ca0019b52f02bd4187f9787ec35
+      size: 71762

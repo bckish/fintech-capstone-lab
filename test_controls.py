@@ -61,3 +61,7 @@ class Release(unittest.TestCase):
             self.assertEqual(len(rows),800)
             self.assertEqual(len(set(r['account_id'] for r in rows)),50)
             self.assertLess(rows[0]['event_timestamp'],rows[50]['event_timestamp'])
+
+    def test_isolation(self):
+        from rehearsal import rehearse
+        self.assertEqual(rehearse(),['isolated in simulation','duplicate',('1',0),('2',1)])
