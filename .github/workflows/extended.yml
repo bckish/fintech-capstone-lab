@@ -1,0 +1,26 @@
+name: Extended local probes
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  airflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/snapshot"
+          sudo chown 50000:0 "$RUNNER_TEMP/snapshot"
+          docker run --rm -v "$PWD:/opt/code:ro" -v "$RUNNER_TEMP/snapshot:/opt/airflow/data" -e PYTHONPATH=/opt/code -e AIRFLOW__CORE__LOAD_EXAMPLES=False apache/airflow:2.10.5-python3.11 bash -ec 'airflow db migrate && python -c "from integrations.airflow_dag import fraud_snapshot as dag; assert dag.test().state == \"success\""'
+          test -s "$RUNNER_TEMP/snapshot/features.parquet"
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/verify-observability.sh
+      - run: bash scripts/verify-outbox.sh
