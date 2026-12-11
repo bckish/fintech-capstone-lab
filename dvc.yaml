@@ -5,3 +5,7 @@ stages:
       - model.py
     outs:
       - model.json
+  snapshot:
+    cmd: python features.py
+    deps: [model.py, features.py]
+    outs: [features.csv]

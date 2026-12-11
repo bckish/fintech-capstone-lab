@@ -1,0 +1,14 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: payment-demand}
+spec:
+  scaleTargetRef: {name: payment}
+  minReplicaCount: 1
+  maxReplicaCount: 8
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus:9090
+        metricName: pending_payments
+        query: sum(payment_queue_depth)
+        threshold: "20"
